@@ -49,6 +49,9 @@ type Listener struct {
 	persister Persister
 
 	handlers []HandleBlockFunc
+
+	// timeout 指示一个 tick 最大处理时间
+	timeout time.Duration
 }
 
 type Option func(l *Listener)
@@ -71,10 +74,17 @@ func WithPersister(p Persister) Option {
 	}
 }
 
+func WithTimeout(t time.Duration) Option {
+	return func(l *Listener) {
+		l.timeout = t
+	}
+}
+
 func New(opts ...Option) *Listener {
 	l := &Listener{
-		logger: slog.Default(),
-		done:   make(chan struct{}),
+		logger:  slog.Default(),
+		done:    make(chan struct{}),
+		timeout: 1 * time.Minute,
 	}
 
 	for _, opt := range opts {
@@ -154,6 +164,12 @@ func (l *Listener) run() {
 }
 
 func (l *Listener) tick(ctx context.Context) {
+	if l.timeout != 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, l.timeout)
+		defer cancel()
+	}
+
 	nowBlock, err := l.client.GetNowBlockCtx(ctx)
 	if err != nil {
 		l.logger.WarnContext(
