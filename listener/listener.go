@@ -22,11 +22,6 @@ const (
 
 type HandleBlockFunc func(ctx context.Context, b *api.BlockExtention)
 
-type Persister interface {
-	SaveNextHeight(ctx context.Context, h int64) error
-	LoadNextHeight(ctx context.Context) (int64, bool, error)
-}
-
 type Listener struct {
 	logger *slog.Logger
 
